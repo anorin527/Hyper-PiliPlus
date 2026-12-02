@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_scroll_inset.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliPlus/pages/common/common_page.dart';
@@ -92,6 +95,60 @@ class _HomePageState extends CommonPageState<HomePage>
       }
     } else {
       tabBar = const SizedBox(height: 6);
+    }
+    if (Pref.miuixUI &&
+        !_mainController.useSideBar &&
+        MediaQuery.isPortraitOf(context) &&
+        !_homeController.hideTopBar) {
+      // 搜索栏 + 分类栏浮在信息流上方：内容从栏下穿过，
+      // 顶栏才能用 BackdropFilter 采到真实画面做渐进模糊。
+      const headerHeight = 104.0;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: onBuild(
+              tabBarView(
+                controller: _homeController.tabController,
+                children: _homeController.tabs
+                    .map(
+                      (e) => MiuixScrollInset(top: headerHeight, child: e.page),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: headerHeight,
+            child: IgnorePointer(
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black, Colors.black, Colors.transparent],
+                  stops: [0, 0.72, 1],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: const ColoredBox(color: Color(0x01000000)),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [customAppBar(), tabBar],
+            ),
+          ),
+        ],
+      );
     }
     return Column(
       children: [

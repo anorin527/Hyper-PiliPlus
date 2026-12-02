@@ -1,4 +1,3 @@
-import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/utils/miuix_settings.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter_miuix/miuix.dart';
@@ -76,15 +75,14 @@ class _MiuixThemeScopeState extends State<MiuixThemeScope> {
   Widget build(BuildContext context) {
     final child = widget.child;
     if (!Pref.miuixUI) return child;
+    final theme = Theme.of(context);
     final monet = Pref.miuixDynamicColor;
     return MiuixThemeProvider(
-      isDark: switch (Pref.themeType) {
-        ThemeType.light => false,
-        ThemeType.dark => true,
-        ThemeType.system => null,
-      },
+      // 明暗直接跟随应用当前主题，而不是再读一次配置，
+      // 这样「外观设置」里的深色/纯黑/跟随系统能同时作用于两套界面。
+      isDark: theme.brightness == Brightness.dark,
       monet: monet,
-      seedColor: Theme.of(context).colorScheme.primary,
+      seedColor: theme.colorScheme.primary,
       paletteStyle: MiuixSettings.paletteStyle,
       child: child,
     );

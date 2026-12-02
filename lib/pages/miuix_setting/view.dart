@@ -1,5 +1,7 @@
 import 'package:PiliPlus/common/widgets/miuix/miuix_settings_group.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_theme_scope.dart';
+import 'package:PiliPlus/models/common/setting_type.dart';
+import 'package:PiliPlus/pages/setting/common_setting.dart';
 import 'package:PiliPlus/utils/miuix_settings.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter_miuix/miuix.dart';
@@ -60,8 +62,7 @@ class _MiuixSettingPageState extends State<MiuixSettingPage> {
                   const MiuixIndentDivider(),
                   MiuixSwitchPreference(
                     title: '玻璃材质',
-                    summary: 'OS4 玻璃底部导航栏：实时采样内容区并模糊，'
-                        '同时让页面内容从栏下方穿过',
+                    summary: '底部导航栏与顶栏使用真实背景模糊；关闭后改用实色导航栏',
                     value: _glass,
                     enabled: _enabled,
                     onChanged: (value) {
@@ -75,8 +76,9 @@ class _MiuixSettingPageState extends State<MiuixSettingPage> {
               MiuixSettingsGroup(
                 children: [
                   MiuixSwitchPreference(
-                    title: '动态取色',
-                    summary: '由当前主题主色生成整套 Miuix 配色；关闭则使用 HyperOS 默认配色',
+                    title: '跟随应用主题色',
+                    summary: 'Miuix 配色由「外观设置」里的主题色 / 动态取色生成，'
+                        '两套界面的颜色保持一致',
                     value: _dynamicColor,
                     onChanged: (value) {
                       setState(() => _dynamicColor = value);
@@ -86,7 +88,7 @@ class _MiuixSettingPageState extends State<MiuixSettingPage> {
                   const MiuixIndentDivider(),
                   MiuixOverlaySpinnerPreference(
                     title: '色彩风格',
-                    summary: '仅在动态取色开启时生效',
+                    summary: '仅在跟随应用主题色时生效',
                     items: [
                       for (final label in MiuixSettings.paletteLabels)
                         MiuixDropdownItem(text: label),
@@ -97,6 +99,16 @@ class _MiuixSettingPageState extends State<MiuixSettingPage> {
                       setState(() => _paletteIndex = index);
                       MiuixSettings.setPaletteStyle(index);
                     },
+                  ),
+                  const MiuixIndentDivider(),
+                  MiuixArrowPreference(
+                    title: '颜色与主题设置',
+                    summary: '主题色、动态取色、深色模式、纯黑主题',
+                    onClick: () => Get.to(
+                      () => const CommonSetting(
+                        settingType: SettingType.styleSetting,
+                      ),
+                    ),
                   ),
                 ],
               ),
