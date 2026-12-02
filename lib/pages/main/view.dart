@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/main_layout.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_backdrop_scope.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
 import 'package:PiliPlus/pages/home/view.dart';
@@ -40,6 +40,9 @@ class _MainAppState extends PopScopeState<MainApp>
   late EdgeInsets _padding;
   late ColorScheme _colorScheme;
   Brightness? _brightness;
+
+  /// 内容区快照：底栏与页面顶栏共用同一个 backdrop，玻璃才能采到真实画面。
+  final MiuixLayerBackdrop _navBackdrop = MiuixLayerBackdrop();
 
   @override
   bool get initCanPop => false;
@@ -120,6 +123,7 @@ class _MainAppState extends PopScopeState<MainApp>
     }
     removeObserverMobile(this);
     PiliScheme.listener?.cancel();
+    _navBackdrop.dispose();
     GStorage.close();
     super.dispose();
   }
@@ -249,9 +253,9 @@ class _MainAppState extends PopScopeState<MainApp>
 
   /// Miuix 导航栏：沿用「悬浮导航栏 / 常规导航栏」的既有配置。
   ///
-  /// 开启玻璃材质时用 [BackdropFilter] 直接模糊导航栏背后的内容（栏与内容
-  /// 是兄弟节点，采样到的就是真实画面，不会出现快照错位）；
-  /// 否则按原配置使用 [MiuixFloatingNavigationBar] / [MiuixNavigationBar]。
+  /// 开启玻璃材质时用 [MiuixGlassPanel] + 内容快照（[MiuixBackdropScope]）做
+  /// OS4 玻璃：模糊、色调、高光、描边都交给库的材质，贴合「内层」质感；
+  /// 关闭时退回 [MiuixFloatingNavigationBar] / [MiuixNavigationBar]。
   Widget _buildMiuixNavBar() {
     final navigationBars = _mainController.navigationBars;
     final floating = _mainController.floatingNavBar;
@@ -259,11 +263,10 @@ class _MainAppState extends PopScopeState<MainApp>
     return Obx(() {
       final selectedIndex = _mainController.selectedIndex.value;
       if (glass) {
-        final theme = Theme.of(context);
-        final scheme = theme.colorScheme;
-        final dark = theme.brightness == Brightness.dark;
-        final selectedColor = scheme.primary;
-        final unselectedColor = scheme.onSurfaceVariant;
+        final colors = MiuixTheme.of(context).colors;
+        final dark = colors.background.computeLuminance() < .5;
+        final selectedColor = colors.primary;
+        final unselectedColor = colors.onSurfaceVariantSummary;
         final screenWidth = MediaQuery.sizeOf(context).width;
         // 参考 HyperOS：约屏宽 72%，最多 320dp，避免拉成一整条。
         final barWidth = min(screenWidth * 0.72, 320.0);
@@ -272,63 +275,56 @@ class _MainAppState extends PopScopeState<MainApp>
           child: Center(
             child: SizedBox(
               width: barWidth,
-              height: 56,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: dark ? 0.6 : 0.7),
-                      border: Border.all(
-                        color: scheme.onSurface.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < navigationBars.length; i++)
-                          Expanded(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _mainController.setIndex(i),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  IconTheme.merge(
-                                    data: IconThemeData(
-                                      size: 22,
-                                      color: selectedIndex == i
-                                          ? selectedColor
-                                          : unselectedColor,
-                                    ),
-                                    child: _buildIcon(
-                                      type: navigationBars[i],
-                                      selected: selectedIndex == i,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    navigationBars[i].label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.visible,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      height: 1.1,
-                                      fontWeight: selectedIndex == i
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                      color: selectedIndex == i
-                                          ? selectedColor
-                                          : unselectedColor,
-                                    ),
-                                  ),
-                                ],
+              height: 54,
+              child: MiuixGlassPanel(
+                backdrop: _navBackdrop,
+                material: MiuixGlassMaterials.puredThinGlass(dark),
+                shape: const MiuixGlassShape(cornerRadius: 27),
+                shading: false,
+                shadow: const MiuixGlassShadow(color: Color(0x00000000)),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < navigationBars.length; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _mainController.setIndex(i),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconTheme.merge(
+                                data: IconThemeData(
+                                  size: 22,
+                                  color: selectedIndex == i
+                                      ? selectedColor
+                                      : unselectedColor,
+                                ),
+                                child: _buildIcon(
+                                  type: navigationBars[i],
+                                  selected: selectedIndex == i,
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 2),
+                              Text(
+                                navigationBars[i].label,
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.1,
+                                  fontWeight: selectedIndex == i
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: selectedIndex == i
+                                      ? selectedColor
+                                      : unselectedColor,
+                                ),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -490,6 +486,11 @@ class _MainAppState extends PopScopeState<MainApp>
     }
 
     Widget body = Padding(padding: padding, child: child);
+    if (MiuixSettings.glassEnabled) {
+      // 录一份内容快照，供底栏与页面顶栏的玻璃材质采样；
+      // 关闭玻璃材质时不挂捕获，避免每帧多一次 toImageSync。
+      body = MiuixBackdropScope(backdrop: _navBackdrop, child: body);
+    }
 
     child = Material(
       child: MainLayout(

@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_backdrop_scope.dart';
 import 'package:PiliPlus/common/widgets/player_bar.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
@@ -77,6 +77,31 @@ class _MediaPageState extends CommonPageState<MinePage>
     theme = Theme.of(context);
   }
 
+  /// 顶栏玻璃带：库的 OS4 材质采样内容快照，外层 dstIn 渐变让下缘淡出。
+  Widget _buildHeaderGlass() {
+    final backdrop = MiuixBackdropScope.maybeOf(context);
+    final dark = MiuixTheme.of(context).colors.background.computeLuminance() < .5;
+    return IgnorePointer(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          stops: [0, 0.62, 1],
+        ).createShader(rect),
+        child: MiuixGlassPanel(
+          backdrop: backdrop,
+          material: MiuixGlassMaterials.puredThinGlass(dark),
+          shape: const MiuixGlassShape(cornerRadius: 0),
+          shading: false,
+          shadow: const MiuixGlassShadow(color: Color(0x00000000)),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -124,7 +149,7 @@ class _MediaPageState extends CommonPageState<MinePage>
       );
     }
     // Miuix 模式：顶栏图标浮在用户信息之上，内容从栏下穿过，
-    // 滚动时由 BackdropFilter 做渐进模糊。
+    // 顶栏玻璃带对内容快照做采样，下缘用渐变淡出实现渐进模糊。
     return Stack(
       children: [
         Positioned.fill(child: content),
@@ -135,23 +160,7 @@ class _MediaPageState extends CommonPageState<MinePage>
           height: headerHeight,
           child: Stack(
             children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ShaderMask(
-                    shaderCallback: (rect) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.black, Colors.black, Colors.transparent],
-                      stops: [0, 0.7, 1],
-                    ).createShader(rect),
-                    blendMode: BlendMode.dstIn,
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                      child: const ColoredBox(color: Color(0x01000000)),
-                    ),
-                  ),
-                ),
-              ),
+              Positioned.fill(child: _buildHeaderGlass()),
               Padding(
                 padding: const .symmetric(vertical: 10),
                 child: _buildHeaderActions,

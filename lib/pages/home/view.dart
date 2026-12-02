@@ -1,8 +1,7 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_backdrop_scope.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_scroll_inset.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
@@ -122,21 +121,7 @@ class _HomePageState extends CommonPageState<HomePage>
             right: 0,
             top: 0,
             height: headerHeight,
-            child: IgnorePointer(
-              child: ShaderMask(
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black, Colors.transparent],
-                  stops: [0, 0.72, 1],
-                ).createShader(rect),
-                blendMode: BlendMode.dstIn,
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: const ColoredBox(color: Color(0x01000000)),
-                ),
-              ),
-            ),
+            child: _buildHeaderGlass(),
           ),
           Positioned(
             left: 0,
@@ -193,6 +178,32 @@ class _HomePageState extends CommonPageState<HomePage>
           ),
         ),
       ],
+    );
+  }
+
+  /// 顶栏玻璃带：库的 OS4 材质（快照采样）负责模糊/色调/高光/描边，
+  /// 外层再用 dstIn 渐变让下缘平滑淡出，得到「渐进模糊」而不是硬边。
+  Widget _buildHeaderGlass() {
+    final backdrop = MiuixBackdropScope.maybeOf(context);
+    final dark = MiuixTheme.of(context).colors.background.computeLuminance() < .5;
+    return IgnorePointer(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          stops: [0, 0.62, 1],
+        ).createShader(rect),
+        child: MiuixGlassPanel(
+          backdrop: backdrop,
+          material: MiuixGlassMaterials.puredThinGlass(dark),
+          shape: const MiuixGlassShape(cornerRadius: 0),
+          shading: false,
+          shadow: const MiuixGlassShadow(color: Color(0x00000000)),
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
   }
 
