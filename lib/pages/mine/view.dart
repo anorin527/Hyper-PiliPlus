@@ -24,6 +24,8 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -113,9 +115,44 @@ class _MediaPageState extends CommonPageState<MinePage>
   }
 
   Widget _buildActions(Color primary) {
+    final items = controller.list;
+    if (Pref.miuixUI) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: MiuixCard(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                for (final e in items)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: e.onTap,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MiuixIcon(icon: e.icon, size: 24, tint: primary),
+                          const SizedBox(height: 8),
+                          MiuixText(
+                            e.title,
+                            fontSize: 13,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Row(
       mainAxisAlignment: .spaceEvenly,
-      children: controller.list
+      children: items
           .map(
             (e) => Flexible(
               child: InkWell(

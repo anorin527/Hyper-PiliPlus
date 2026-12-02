@@ -68,10 +68,12 @@ import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, clampDouble;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1318,6 +1320,49 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     Widget tabBar() {
       final flag = !needIndicator || tabs.length == 1;
+
+      void animToTop(int value) {
+        if (onTap != null) {
+          onTap();
+          return;
+        }
+        String text = tabs[value];
+        if (videoDetailController.isFileSource ||
+            text == '简介' ||
+            text == '相关视频') {
+          videoDetailController.introScrollCtr?.animToTop();
+        } else if (text.startsWith('评论')) {
+          _videoReplyController.animateToTop();
+        }
+      }
+
+      if (Pref.miuixUI) {
+        return Obx(() {
+          final count = _videoReplyController.count.value;
+          final labels = tabs
+              .map(
+                (text) => text == '评论'
+                    ? '评论${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}'
+                    : text,
+              )
+              .toList();
+          return AnimatedBuilder(
+            animation: videoDetailController.tabCtr,
+            builder: (context, _) => MiuixTabRow(
+              tabs: labels,
+              selectedTabIndex: videoDetailController.tabCtr.index,
+              height: 36,
+              onTabSelected: (value) {
+                if (flag || !videoDetailController.tabCtr.indexIsChanging) {
+                  animToTop(value);
+                }
+                videoDetailController.tabCtr.animateTo(value);
+              },
+            ),
+          );
+        });
+      }
+
       return TabBar(
         padding: .zero,
         dividerHeight: 0,
