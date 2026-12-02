@@ -262,7 +262,8 @@ abstract final class SettingBoxKey {
       // Miuix（HyperOS 风格界面）
       miuixUI = 'miuixUI',
       miuixDynamicColor = 'miuixDynamicColor',
-      miuixPaletteStyle = 'miuixPaletteStyle';
+      miuixPaletteStyle = 'miuixPaletteStyle',
+      miuixGlass = 'miuixGlass';
 }
 
 abstract final class LocalCacheKey {

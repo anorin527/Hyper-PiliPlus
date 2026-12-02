@@ -769,6 +769,10 @@ abstract final class Pref {
   static int get miuixPaletteStyle =>
       _setting.get(SettingBoxKey.miuixPaletteStyle, defaultValue: 0);
 
+  /// 是否启用 OS4 玻璃材质（底部导航栏、顶栏等）。默认开启。
+  static bool get miuixGlass =>
+      _setting.get(SettingBoxKey.miuixGlass, defaultValue: true);
+
   static bool get enableSystemProxy =>
       _setting.get(SettingBoxKey.enableSystemProxy, defaultValue: false);
 

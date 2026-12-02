@@ -39,6 +39,9 @@ class _MainAppState extends PopScopeState<MainApp>
   late ColorScheme _colorScheme;
   Brightness? _brightness;
 
+  /// OS4 玻璃导航栏的背景采样源：只捕获内容区，导航栏本体在其外部。
+  final MiuixLayerBackdrop _navBackdrop = MiuixLayerBackdrop();
+
   @override
   bool get initCanPop => false;
 
@@ -118,6 +121,7 @@ class _MainAppState extends PopScopeState<MainApp>
     }
     removeObserverMobile(this);
     PiliScheme.listener?.cancel();
+    _navBackdrop.dispose();
     GStorage.close();
     super.dispose();
   }
@@ -246,11 +250,36 @@ class _MainAppState extends PopScopeState<MainApp>
   }
 
   /// Miuix 导航栏：沿用「悬浮导航栏 / 常规导航栏」的既有配置。
+  ///
+  /// 开启玻璃材质时使用 OS4 的 [MiuixGlassNavigationBar]（内容区由
+  /// [MiuixLayerBackdropCapture] 采样，导航栏浮在其上层）；
+  /// 否则按原配置使用 [MiuixFloatingNavigationBar] / [MiuixNavigationBar]。
   Widget _buildMiuixNavBar() {
     final navigationBars = _mainController.navigationBars;
     final floating = _mainController.floatingNavBar;
+    final glass = MiuixSettings.glassEnabled;
     return Obx(() {
       final selectedIndex = _mainController.selectedIndex.value;
+      if (glass) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(12, 0, 12, _padding.bottom + 10),
+          child: MiuixGlassNavigationBar(
+            backdrop: _navBackdrop,
+            selectedIndex: selectedIndex,
+            onSelect: _mainController.setIndex,
+            items: [
+              for (var i = 0; i < navigationBars.length; i++)
+                MiuixGlassNavigationItem(
+                  icon: _buildIcon(
+                    type: navigationBars[i],
+                    selected: selectedIndex == i,
+                  ),
+                  label: navigationBars[i].label,
+                ),
+            ],
+          ),
+        );
+      }
       final children = <Widget>[
         for (var i = 0; i < navigationBars.length; i++)
           if (floating)
@@ -405,11 +434,20 @@ class _MainAppState extends PopScopeState<MainApp>
       padding = .only(top: _padding.top, right: _padding.right);
     }
 
+    Widget body = Padding(padding: padding, child: child);
+    if (bottomNav != null && MiuixSettings.glassEnabled) {
+      // 玻璃导航栏需要不含自身的背景快照：只捕获内容区。
+      body = MiuixLayerBackdropCapture(
+        backdrop: _navBackdrop,
+        child: body,
+      );
+    }
+
     child = Material(
       child: MainLayout(
         sideBar: sideBar,
         bottomNav: bottomNav,
-        body: Padding(padding: padding, child: child),
+        body: body,
       ),
     );
 

@@ -44,4 +44,10 @@ abstract final class MiuixSettings {
   /// 设置动态取色风格下标。
   static void setPaletteStyle(int index) =>
       _commit(SettingBoxKey.miuixPaletteStyle, index);
+
+  /// 是否启用 OS4 玻璃材质。
+  static void setGlass(bool value) => _commit(SettingBoxKey.miuixGlass, value);
+
+  /// 当前是否应渲染玻璃材质：Miuix 界面与玻璃开关同时开启。
+  static bool get glassEnabled => Pref.miuixUI && Pref.miuixGlass;
 }

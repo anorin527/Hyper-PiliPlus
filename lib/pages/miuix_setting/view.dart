@@ -20,6 +20,7 @@ class MiuixSettingPage extends StatefulWidget {
 class _MiuixSettingPageState extends State<MiuixSettingPage> {
   late bool _enabled = Pref.miuixUI;
   late bool _dynamicColor = Pref.miuixDynamicColor;
+  late bool _glass = Pref.miuixGlass;
   late int _paletteIndex = Pref.miuixPaletteStyle.clamp(
     0,
     MiuixSettings.paletteStyles.length - 1,
@@ -54,6 +55,18 @@ class _MiuixSettingPageState extends State<MiuixSettingPage> {
                     onChanged: (value) {
                       setState(() => _enabled = value);
                       MiuixSettings.setEnabled(value);
+                    },
+                  ),
+                  const MiuixIndentDivider(),
+                  MiuixSwitchPreference(
+                    title: '玻璃材质',
+                    summary: 'OS4 玻璃底部导航栏：实时采样内容区并模糊，'
+                        '同时让页面内容从栏下方穿过',
+                    value: _glass,
+                    enabled: _enabled,
+                    onChanged: (value) {
+                      setState(() => _glass = value);
+                      MiuixSettings.setGlass(value);
                     },
                   ),
                 ],

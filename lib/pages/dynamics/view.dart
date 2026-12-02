@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
@@ -10,6 +11,7 @@ import 'package:PiliPlus/pages/dynamics_create/view.dart';
 import 'package:PiliPlus/pages/dynamics_tab/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
@@ -175,7 +177,25 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
           children: [
             ?leading,
             Expanded(
-              child: TabBar(
+              child: Pref.miuixUI
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: MiuixTabStrip(
+                        controller: _dynamicsController.tabController,
+                        tabs: DynamicsTabType.values
+                            .map((e) => e.label)
+                            .toList(),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        onTap: (_) {
+                          if (!_dynamicsController
+                              .tabController
+                              .indexIsChanging) {
+                            _dynamicsController.animateToTop();
+                          }
+                        },
+                      ),
+                    )
+                  : TabBar(
                 dividerHeight: 0,
                 isScrollable: true,
                 tabAlignment: .start,
