@@ -37,21 +37,32 @@
   | 键 | 默认值 | 说明 |
   | --- | --- | --- |
   | `miuixUI` | `true` | 是否启用 Miuix 界面 |
+  | `miuixGlass` | `true` | 悬浮导航栏/顶栏是否使用玻璃（真实背景模糊） |
   | `miuixDynamicColor` | `true` | 是否用应用主色生成 Miuix 配色 |
   | `miuixPaletteStyle` | `0` | 色彩风格（柔和/鲜艳/活泼/单色） |
 
-- `lib/utils/miuix_settings.dart`：写入 Hive 并 `revision.value++` 通知界面刷新。
+- `lib/utils/miuix_settings.dart`：写入 Hive 并 `revision.value++` 通知界面刷新；`glassEnabled` = `miuixUI && miuixGlass`。
 - 独立设置页 `lib/pages/miuix_setting/view.dart`：`MiuixScaffold + MiuixSmallTopAppBar + MiuixSwitchPreference /
-  MiuixOverlaySpinnerPreference`，按「界面 / 配色 / 关于」分组。
+  MiuixOverlaySpinnerPreference / MiuixArrowPreference`，按「界面 / 配色 / 关于」分组；「颜色与主题设置」直接跳
+  原有的 `CommonSetting(settingType: SettingType.styleSetting)`，主题色/动态取色/深色/纯黑两套界面共用。
 - 入口：设置页 `lib/pages/setting/view.dart` 的「通用」分组里（Miuix 版）或列表第二项（Material 版）。
 
 ## 4. 已 Miuix 化的部分
 
-- 底部导航栏：`lib/pages/main/view.dart` 的 `_bottomNav` 在 `Pref.miuixUI` 时走 `_buildMiuixNavBar()`，
-  根据原有的 `floatingNavBar` 开关在 `MiuixFloatingNavigationBar` 与 `MiuixNavigationBar` 之间切换，
-  图标/文案复用 `NavigationBarType` 的 `icon`/`selectIcon`/`label`，动态页的红点仍走 `Badge`。
+- 底部导航栏：`lib/pages/main/view.dart` 的 `_bottomNav` 在 `Pref.miuixUI` 时走 `_buildMiuixNavBar()`：
+  - 玻璃分支：`ClipRRect(28) + BackdropFilter(blur 28) + 半透明 surface`，宽度 `min(屏宽*0.72, 320)`、高 56、
+    居中悬浮；内容因此可以直接滚到栏下面，模糊的是真实画面（不是像 `MiuixGlassNavigationBar` 那样需要
+    `MiuixLayerBackdropCapture` 快照，快照层会与内容层错位产生鬼影）。
+  - 非玻璃分支：沿用 `MiuixFloatingNavigationBar` / `MiuixNavigationBar`。
+- 首页：`lib/pages/home/view.dart` 在 Miuix 竖屏下改成 `Stack`——搜索栏 + 分类胶囊栏（`MiuixTabStrip`）浮在
+  信息流之上，栏后用 `ShaderMask(dstIn) + BackdropFilter` 做**渐进模糊**（顶部实、底部淡出）；信息流通过
+  `MiuixScrollInset` 拿到 104dp 的顶部留白（`lib/common/widgets/miuix/miuix_scroll_inset.dart`），
+  静止时首条内容在栏下，滚动时从栏下穿过。rcmd/hot/live/pgc 在 sliver 顶部插入占位，rank 用 `Padding`。
+- 我的：`lib/pages/mine/view.dart` 同样的悬浮顶栏（60dp，图标行） + 列表顶部留白。
 - 设置首页：`_buildMiuixPage()`，卡片分组（`MiuixSettingsGroup`）+ `MiuixArrowPreference`，
   平板上仍用 Material 的双栏布局。
+- 标签栏：`lib/common/widgets/miuix/miuix_tab_strip.dart`（胶囊分段）+ `miuix_segmented_tabs.dart`（共用轨道，
+  选中块 `surfaceContainerHighest`、选中文字 `primary`）；播放页的「简介/评论」也换成同一套。
 - 分组组件 `lib/common/widgets/miuix/miuix_settings_group.dart`：`MiuixCard` 包裹条目、`MiuixIndentDivider` 分隔。
 
 ## 5. 扩展指引
@@ -64,7 +75,9 @@
 3. 设置类页面统一用 `MiuixSmallTitle` 分组标题 + `MiuixSettingsGroup` 卡片。
 4. 需要大标题折叠效果时，`MiuixTopAppBar` 要配 `MiuixScrollBehaviorListener`，两者共用同一个
    `MiuixScrollBehavior` 实例。
-5. 优先按页面（route）而不是按组件切换，避免在 Material 列表里零散塞 Miuix 控件导致主题缺失。
+5. 想复刻「内容从悬浮栏下穿过 + 渐进模糊」：外层 `Stack` → 内容 `Positioned.fill`（滚动视图顶部留出栏高）
+   → 栏位 `Positioned` 内 `IgnorePointer(ShaderMask(dstIn, 渐变) → BackdropFilter)`，栏本体再叠一层。
+6. 优先按页面（route）而不是按组件切换，避免在 Material 列表里零散塞 Miuix 控件导致主题缺失。
 
 ## 6. 本地验证
 
@@ -80,4 +93,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\tools\flutter.ps1 test
 - 设置子页（`CommonSetting` + `NormalModel/SwitchModel/PopupModel`）整体 Miuix 化：需要在模型层做一层
   Miuix 渲染适配（开关、跳转、单选弹窗），业务回调保持不变。
 - 常用弹窗（`showConfirmDialog`、选择对话框）提供 Miuix 版本。
-- 首页/动态/我的等业务页逐个迁移，迁移前先保证「关掉 Miuix 界面」时行为与上游一致。
+- 播放页（`lib/pages/video/view.dart`）的顶栏/操作按钮/简介卡片逐步替换为 Miuix 组件；播放器本身（media_kit）不动。
+- 动态页、搜索页、视频卡片（`VideoCardH/V`）逐个迁移，迁移前先保证「关掉 Miuix 界面」时行为与上游一致。
