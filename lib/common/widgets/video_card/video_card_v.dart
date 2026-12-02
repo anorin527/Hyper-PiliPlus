@@ -15,6 +15,8 @@ import 'package:PiliPlus/utils/extension/dimension_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,53 +88,61 @@ class VideoCardV extends StatelessWidget {
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
+    final track = Column(
+      crossAxisAlignment: .start,
+      children: [
+        AspectRatio(
+          aspectRatio: Style.aspectRatio,
+          child: LayoutBuilder(
+            builder: (context, boxConstraints) {
+              double maxWidth = boxConstraints.maxWidth;
+              double maxHeight = boxConstraints.maxHeight;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  NetworkImgLayer(
+                    src: videoItem.cover,
+                    width: maxWidth,
+                    height: maxHeight,
+                    borderRadius: const .vertical(top: .circular(12)),
+                  ),
+                  if (videoItem.duration > 0)
+                    PBadge(
+                      bottom: 6,
+                      right: 7,
+                      size: .small,
+                      type: .gray,
+                      text: DurationUtils.formatDuration(videoItem.duration),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        content(context),
+      ],
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Card(
-          child: InkWell(
-            onTap: onPushDetail,
+        if (Pref.miuixUI)
+          MiuixCard(
+            cornerRadius: 12,
+            onPressed: onPushDetail,
             onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            borderRadius: const .all(.circular(12)),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                AspectRatio(
-                  aspectRatio: Style.aspectRatio,
-                  child: LayoutBuilder(
-                    builder: (context, boxConstraints) {
-                      double maxWidth = boxConstraints.maxWidth;
-                      double maxHeight = boxConstraints.maxHeight;
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          NetworkImgLayer(
-                            src: videoItem.cover,
-                            width: maxWidth,
-                            height: maxHeight,
-                            borderRadius: const .vertical(top: .circular(12)),
-                          ),
-                          if (videoItem.duration > 0)
-                            PBadge(
-                              bottom: 6,
-                              right: 7,
-                              size: .small,
-                              type: .gray,
-                              text: DurationUtils.formatDuration(
-                                videoItem.duration,
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                content(context),
-              ],
+            feedbackType: MiuixPressFeedbackType.sink,
+            child: track,
+          )
+        else
+          Card(
+            child: InkWell(
+              onTap: onPushDetail,
+              onLongPress: onLongPress,
+              onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+              borderRadius: const .all(.circular(12)),
+              child: track,
             ),
           ),
-        ),
         if (videoItem.goto == 'av')
           Positioned(
             right: -5,
