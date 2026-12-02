@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/miuix/miuix_scroll_inset.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:PiliPlus/http/loading_state.dart';
@@ -13,6 +14,7 @@ import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:get/get.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
 class DynamicsPage extends StatefulWidget {
@@ -27,6 +29,15 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   final _dynamicsController = Get.putOrFind(DynamicsController.new);
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
   late final MainController _mainController = Get.find<MainController>();
+
+  /// 动态流快照：只录内容，不含顶栏本身，避免玻璃采到自己的上一帧。
+  final MiuixLayerBackdrop _headerBackdrop = MiuixLayerBackdrop();
+
+  @override
+  void dispose() {
+    _headerBackdrop.dispose();
+    super.dispose();
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -167,64 +178,120 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         actions = const EndDrawerButton();
     }
 
+    final header = Row(
+      children: [
+        ?leading,
+        Expanded(
+          child: Pref.miuixUI
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: MiuixTabStrip(
+                    controller: _dynamicsController.tabController,
+                    tabs: DynamicsTabType.values.map((e) => e.label).toList(),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    onTap: (_) {
+                      if (!_dynamicsController.tabController.indexIsChanging) {
+                        _dynamicsController.animateToTop();
+                      }
+                    },
+                  ),
+                )
+              : TabBar(
+            dividerHeight: 0,
+            isScrollable: true,
+            tabAlignment: .start,
+            dividerColor: Colors.transparent,
+            labelColor: colorScheme.primary,
+            indicatorColor: colorScheme.primary,
+            controller: _dynamicsController.tabController,
+            unselectedLabelColor: colorScheme.onSurface,
+            labelStyle:
+                TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
+                const TextStyle(fontSize: 13),
+            tabs: DynamicsTabType.values
+                .map((e) => Tab(text: e.label))
+                .toList(),
+            onTap: (index) {
+              if (!_dynamicsController.tabController.indexIsChanging) {
+                _dynamicsController.animateToTop();
+              }
+            },
+          ),
+        ),
+        actions,
+      ],
+    );
+
+    // Miuix 竖屏：把顶部导航浮到动态流之上，内容从栏下穿过，
+    // 顶栏玻璃带对动态流快照采样，得到渐进模糊。
+    const headerHeight = 50.0;
+    final overlayHeader =
+        Pref.miuixUI &&
+        MediaQuery.isPortraitOf(context) &&
+        upPanelPosition != .top;
+
     return Scaffold(
       primary: false,
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      appBar: PreferredSize(
-        preferredSize: const .fromHeight(50),
-        child: Row(
-          children: [
-            ?leading,
-            Expanded(
-              child: Pref.miuixUI
-                  ? Align(
-                      alignment: Alignment.centerLeft,
-                      child: MiuixTabStrip(
-                        controller: _dynamicsController.tabController,
-                        tabs: DynamicsTabType.values
-                            .map((e) => e.label)
-                            .toList(),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        onTap: (_) {
-                          if (!_dynamicsController
-                              .tabController
-                              .indexIsChanging) {
-                            _dynamicsController.animateToTop();
-                          }
-                        },
-                      ),
-                    )
-                  : TabBar(
-                dividerHeight: 0,
-                isScrollable: true,
-                tabAlignment: .start,
-                dividerColor: Colors.transparent,
-                labelColor: colorScheme.primary,
-                indicatorColor: colorScheme.primary,
-                controller: _dynamicsController.tabController,
-                unselectedLabelColor: colorScheme.onSurface,
-                labelStyle:
-                    TabBarTheme.of(context).labelStyle
-                        ?.copyWith(fontSize: 13) ??
-                    const TextStyle(fontSize: 13),
-                tabs: DynamicsTabType.values
-                    .map((e) => Tab(text: e.label))
-                    .toList(),
-                onTap: (index) {
-                  if (!_dynamicsController.tabController.indexIsChanging) {
-                    _dynamicsController.animateToTop();
-                  }
-                },
-              ),
+      appBar: overlayHeader
+          ? null
+          : PreferredSize(
+              preferredSize: const .fromHeight(headerHeight),
+              child: header,
             ),
-            actions,
-          ],
-        ),
-      ),
       drawer: drawer,
       endDrawer: endDrawer,
-      body: onBuild(child),
+      body: overlayHeader
+          ? Stack(
+              children: [
+                Positioned.fill(
+                  child: MiuixLayerBackdropCapture(
+                    backdrop: _headerBackdrop,
+                    child: onBuild(
+                      MiuixScrollInset(top: headerHeight, child: child),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: headerHeight,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _buildHeaderGlass()),
+                      header,
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : onBuild(child),
+    );
+  }
+
+  /// 顶栏玻璃带：库的 OS4 材质采样内容快照，外层 dstIn 渐变让下缘淡出。
+  Widget _buildHeaderGlass() {
+    final dark = MiuixTheme.of(context).colors.background.computeLuminance() < .5;
+    return IgnorePointer(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          stops: [0, 0.62, 1],
+        ).createShader(rect),
+        child: MiuixGlassPanel(
+          backdrop: _headerBackdrop,
+          material: MiuixGlassMaterials.puredThinGlass(dark),
+          shape: const MiuixGlassShape(cornerRadius: 0),
+          shading: false,
+          shadow: const MiuixGlassShadow(color: Color(0x00000000)),
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
   }
 }
