@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -22,6 +23,7 @@ import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
+import 'package:PiliPlus/utils/miuix_settings.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -79,35 +81,82 @@ class _MediaPageState extends CommonPageState<MinePage>
   Widget build(BuildContext context) {
     super.build(context);
     final secondary = theme.colorScheme.secondary;
-    return Column(
-      children: [
-        Padding(
-          padding: const .symmetric(vertical: 10),
-          child: _buildHeaderActions,
+    final overlayHeader =
+        Pref.miuixUI &&
+        MiuixSettings.glassEnabled &&
+        MediaQuery.isPortraitOf(context);
+    const headerHeight = 60.0;
+    final content = Material(
+      type: .transparency,
+      child: refreshIndicator(
+        onRefresh: controller.onRefresh,
+        child: onBuild(
+          ListView(
+            padding: .only(
+              top: overlayHeader ? headerHeight : 0,
+              bottom: 150,
+            ),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              _buildUserInfo(theme, secondary),
+              _buildActions(secondary),
+              for (final tab in controller.mineTabs)
+                switch (tab) {
+                  .favorite => Obx(_buildFav),
+                  .history => Obx(_buildHistory),
+                  .later => Obx(_buildLater),
+                  .sub => Obx(_buildSub),
+                },
+            ],
+          ),
         ),
-        Expanded(
-          child: Material(
-            type: .transparency,
-            child: refreshIndicator(
-              onRefresh: controller.onRefresh,
-              child: onBuild(
-                ListView(
-                  padding: const .only(bottom: 150),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    _buildUserInfo(theme, secondary),
-                    _buildActions(secondary),
-                    for (final tab in controller.mineTabs)
-                      switch (tab) {
-                        .favorite => Obx(_buildFav),
-                        .history => Obx(_buildHistory),
-                        .later => Obx(_buildLater),
-                        .sub => Obx(_buildSub),
-                      },
-                  ],
+      ),
+    );
+    if (!overlayHeader) {
+      return Column(
+        children: [
+          Padding(
+            padding: const .symmetric(vertical: 10),
+            child: _buildHeaderActions,
+          ),
+          Expanded(child: content),
+        ],
+      );
+    }
+    // Miuix 模式：顶栏图标浮在用户信息之上，内容从栏下穿过，
+    // 滚动时由 BackdropFilter 做渐进模糊。
+    return Stack(
+      children: [
+        Positioned.fill(child: content),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: headerHeight,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ShaderMask(
+                    shaderCallback: (rect) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.black, Colors.black, Colors.transparent],
+                      stops: [0, 0.7, 1],
+                    ).createShader(rect),
+                    blendMode: BlendMode.dstIn,
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      child: const ColoredBox(color: Color(0x01000000)),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Padding(
+                padding: const .symmetric(vertical: 10),
+                child: _buildHeaderActions,
+              ),
+            ],
           ),
         ),
       ],
