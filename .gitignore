@@ -152,3 +152,8 @@ dist
 test*
 !/test/
 !/test/**
+
+# flutter_miuix porting notes
+**/.port_notes/
+**/.port_analysis.json
+**/.port_conventions.md

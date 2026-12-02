@@ -755,6 +755,20 @@ abstract final class Pref {
       !Platform.isIOS &&
       _setting.get(SettingBoxKey.dynamicColor, defaultValue: true);
 
+  // ===== Miuix（HyperOS 风格界面）=====
+
+  /// 是否启用 Miuix 界面。默认开启，关闭后回退到 Material 界面。
+  static bool get miuixUI =>
+      _setting.get(SettingBoxKey.miuixUI, defaultValue: true);
+
+  /// Miuix 是否跟随主题主色动态取色（Monet）。关闭则使用 HyperOS 静态配色。
+  static bool get miuixDynamicColor =>
+      _setting.get(SettingBoxKey.miuixDynamicColor, defaultValue: true);
+
+  /// Miuix 动态取色的色彩风格下标，见 `MiuixSettings.paletteStyles`。
+  static int get miuixPaletteStyle =>
+      _setting.get(SettingBoxKey.miuixPaletteStyle, defaultValue: 0);
+
   static bool get enableSystemProxy =>
       _setting.get(SettingBoxKey.enableSystemProxy, defaultValue: false);
 

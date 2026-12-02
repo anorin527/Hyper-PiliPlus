@@ -137,6 +137,9 @@ dependencies:
   media_kit: 1.1.11
   media_kit_libs_video: 1.0.5
   media_kit_video: 1.2.5
+  # HyperOS 风格组件库：vendored 到 third_party，并把 Material 依赖对齐到 package:material_ui。
+  flutter_miuix:
+    path: third_party/flutter_miuix
   mime: ^2.0.0
   nativeapi: ^0.5.2
   native_device_orientation:

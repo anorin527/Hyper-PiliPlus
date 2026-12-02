@@ -258,7 +258,11 @@ abstract final class SettingBoxKey {
       liveCdnUrl = 'liveCdnUrl',
       saveReply = 'saveReply',
       appFont = 'appFont',
-      foldDepth = 'foldDepth';
+      foldDepth = 'foldDepth',
+      // Miuix（HyperOS 风格界面）
+      miuixUI = 'miuixUI',
+      miuixDynamicColor = 'miuixDynamicColor',
+      miuixPaletteStyle = 'miuixPaletteStyle';
 }
 
 abstract final class LocalCacheKey {

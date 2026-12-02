@@ -15,9 +15,12 @@ import 'package:PiliPlus/utils/desktop/tray_controller.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
+import 'package:PiliPlus/utils/miuix_settings.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
@@ -43,6 +46,7 @@ class _MainAppState extends PopScopeState<MainApp>
   void initState() {
     super.initState();
     addObserverMobile(this);
+    MiuixSettings.revision.addListener(_onMiuixSettingsChanged);
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     }
@@ -104,6 +108,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
+    MiuixSettings.revision.removeListener(_onMiuixSettingsChanged);
     if (Platform.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
@@ -148,10 +153,16 @@ class _MainAppState extends PopScopeState<MainApp>
     }
   }
 
+  void _onMiuixSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
   Widget? get _bottomNav {
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
-      if (_mainController.floatingNavBar) {
+      if (Pref.miuixUI) {
+        bottomNav = _buildMiuixNavBar();
+      } else if (_mainController.floatingNavBar) {
         bottomNav = Obx(
           () => FloatingNavigationBar(
             onDestinationSelected: _mainController.setIndex,
@@ -232,6 +243,41 @@ class _MainAppState extends PopScopeState<MainApp>
     }
 
     return bottomNav;
+  }
+
+  /// Miuix 导航栏：沿用「悬浮导航栏 / 常规导航栏」的既有配置。
+  Widget _buildMiuixNavBar() {
+    final navigationBars = _mainController.navigationBars;
+    final floating = _mainController.floatingNavBar;
+    return Obx(() {
+      final selectedIndex = _mainController.selectedIndex.value;
+      final children = <Widget>[
+        for (var i = 0; i < navigationBars.length; i++)
+          if (floating)
+            MiuixFloatingNavigationBarItem(
+              selected: selectedIndex == i,
+              onPressed: () => _mainController.setIndex(i),
+              icon: _buildIcon(
+                type: navigationBars[i],
+                selected: selectedIndex == i,
+              ),
+              label: navigationBars[i].label,
+            )
+          else
+            MiuixNavigationBarItem(
+              selected: selectedIndex == i,
+              onPressed: () => _mainController.setIndex(i),
+              icon: _buildIcon(
+                type: navigationBars[i],
+                selected: selectedIndex == i,
+              ),
+              label: navigationBars[i].label,
+            ),
+      ];
+      return floating
+          ? MiuixFloatingNavigationBar(children: children)
+          : MiuixNavigationBar(children: children);
+    });
   }
 
   Widget _sideBar() {

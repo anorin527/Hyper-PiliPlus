@@ -1,17 +1,22 @@
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_settings_group.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_theme_scope.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/http/login.dart';
 import 'package:PiliPlus/models/common/setting_type.dart';
 import 'package:PiliPlus/pages/about/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
+import 'package:PiliPlus/pages/miuix_setting/view.dart';
 import 'package:PiliPlus/pages/setting/common_setting.dart';
 import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:PiliPlus/pages/webdav/view.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -107,6 +112,9 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Pref.miuixUI && _isPortrait) {
+      return _buildMiuixPage();
+    }
     return SimpleScaffold(
       appBar: AppBar(
         title: _isPortrait ? const Text('设置') : Text(_type.title),
@@ -170,6 +178,105 @@ class _SettingPageState extends State<SettingPage> {
     }
   }
 
+  /// 在条目之间插入与标题对齐的分隔线。
+  static List<Widget> _separated(List<Widget> items) => [
+    for (var i = 0; i < items.length; i++) ...[
+      if (i > 0) const MiuixIndentDivider(),
+      items[i],
+    ],
+  ];
+
+  Widget _buildMiuixPage() {
+    return MiuixLocalTheme(
+      child: Material(
+        type: MaterialType.transparency,
+        child: MiuixScaffold(
+          topBar: MiuixSmallTopAppBar(
+            title: '设置',
+            navigationIcon: MiuixIconButton(
+              onPressed: Get.back,
+              child: const MiuixIcon(
+                icon: Icons.arrow_back_ios_new,
+                size: 18,
+              ),
+            ),
+          ),
+          content: (padding) => ListView(
+            padding: padding.copyWith(bottom: padding.bottom + 32),
+            children: [
+              const MiuixSmallTitle('通用'),
+              MiuixSettingsGroup(
+                children: _separated([
+                  MiuixArrowPreference(
+                    title: '搜索设置',
+                    summary: '按关键词查找所有设置项',
+                    startAction: const MiuixIcon(icon: Icons.search),
+                    onClick: () => Get.toNamed('/settingsSearch'),
+                  ),
+                  MiuixArrowPreference(
+                    title: 'Miuix 外观',
+                    summary: 'HyperOS 风格界面、动态取色、底部导航栏',
+                    startAction: const MiuixIcon(
+                      icon: Icons.palette_outlined,
+                    ),
+                    onClick: () => Get.to(() => const MiuixSettingPage()),
+                  ),
+                ]),
+              ),
+              const MiuixSmallTitle('设置'),
+              MiuixSettingsGroup(
+                children: _separated([
+                  for (final item in _items.take(_items.length - 1))
+                    MiuixArrowPreference(
+                      title: item.type.title,
+                      summary: item.subtitle,
+                      startAction: MiuixIcon(icon: item.icon.icon),
+                      onClick: () => _toPage(item.type),
+                    ),
+                ]),
+              ),
+              const MiuixSmallTitle('账号'),
+              Obx(() {
+                final children = <Widget>[
+                  MiuixArrowPreference(
+                    title: '切换账号',
+                    startAction: const MiuixIcon(
+                      icon: Icons.switch_account_outlined,
+                    ),
+                    onClick: () =>
+                        LoginPageController.switchAccountDialog(context),
+                  ),
+                ];
+                if (!_noAccount.value) {
+                  children.add(
+                    MiuixArrowPreference(
+                      title: '退出登录',
+                      startAction: const MiuixIcon(
+                        icon: Icons.logout_outlined,
+                      ),
+                      onClick: () => _logoutDialog(context),
+                    ),
+                  );
+                }
+                return MiuixSettingsGroup(children: _separated(children));
+              }),
+              const MiuixSmallTitle('关于'),
+              MiuixSettingsGroup(
+                children: [
+                  MiuixArrowPreference(
+                    title: _items.last.type.title,
+                    startAction: MiuixIcon(icon: _items.last.icon.icon),
+                    onClick: () => _toPage(_items.last.type),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildList(ThemeData theme) {
     final padding = MediaQuery.viewPaddingOf(context);
     TextStyle titleStyle = theme.textTheme.titleMedium!;
@@ -180,6 +287,15 @@ class _SettingPageState extends State<SettingPage> {
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
+        ListTile(
+          onTap: () => Get.to(() => const MiuixSettingPage()),
+          leading: const Icon(Icons.palette_outlined),
+          title: Text('Miuix 外观', style: titleStyle),
+          subtitle: Text(
+            'HyperOS 风格界面、动态取色、底部导航栏',
+            style: subTitleStyle,
+          ),
+        ),
         ..._items
             .take(_items.length - 1)
             .map(
