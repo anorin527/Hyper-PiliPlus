@@ -1,12 +1,11 @@
-import 'package:PiliPlus/utils/miuix_settings.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_segmented_tabs.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 用 [MiuixTabRow] 呈现一组与 [TabController] 同步的标签。
+/// 用 HyperOS 胶囊分段样式呈现一组与 [TabController] 同步的标签。
 ///
-/// 传入 [backdrop] 且开启玻璃材质时，改用 OS4 的 [MiuixGlassTabRow]；
-/// 否则退回常规 Miuix 标签栏。选中项切换会驱动 [TabController.animateTo]，
-/// 因此页面仍可沿用原有的 TabBarView。
+/// 选中项切换会驱动 [TabController.animateTo]，因此页面仍可沿用原有的
+/// TabBarView；[onTap] 用于在选中后附加行为（例如滚动回顶部）。
 class MiuixTabStrip extends StatelessWidget {
   const MiuixTabStrip({
     super.key,
@@ -14,8 +13,7 @@ class MiuixTabStrip extends StatelessWidget {
     required this.tabs,
     this.onTap,
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
-    this.backdrop,
-    this.height = MiuixTabRowDefaults.tabRowHeight,
+    this.height = 36,
   });
 
   final TabController controller;
@@ -24,7 +22,6 @@ class MiuixTabStrip extends StatelessWidget {
   /// 选中标签后的额外回调（例如滚动回顶部）。
   final ValueChanged<int>? onTap;
   final EdgeInsetsGeometry padding;
-  final MiuixBackdrop? backdrop;
   final double height;
 
   @override
@@ -32,26 +29,19 @@ class MiuixTabStrip extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        final index = controller.index;
-        void select(int i) {
-          onTap?.call(i);
-          controller.animateTo(i);
-        }
-
-        final Widget strip = backdrop != null && MiuixSettings.glassEnabled
-            ? MiuixGlassTabRow(
-                tabs: tabs,
-                selectedIndex: index,
-                backdrop: backdrop,
-                onSelect: select,
-              )
-            : MiuixTabRow(
-                tabs: tabs,
-                selectedTabIndex: index,
-                onTabSelected: select,
-                height: height,
-              );
-        return Padding(padding: padding, child: strip);
+        return MiuixSegmentedTabs(
+          tabs: tabs,
+          selectedIndex: controller.index,
+          height: height,
+          padding: padding,
+          scrollable: tabs.length > 4,
+          onSelected: (i) {
+            onTap?.call(i);
+            if (controller.index != i) {
+              controller.animateTo(i);
+            }
+          },
+        );
       },
     );
   }
@@ -76,14 +66,14 @@ class MiuixSearchButton extends StatelessWidget {
     return SizedBox(
       height: height,
       child: MiuixSurface(
-        color: colors.secondaryContainer,
-        contentColor: colors.onSecondaryContainer,
+        color: colors.surfaceContainer.withValues(alpha: 0.6),
+        contentColor: colors.onSurfaceVariantSummary,
         cornerRadius: height / 2,
         onPressed: onTap,
         child: Row(
           children: [
             const SizedBox(width: 14),
-            Icon(Icons.search, size: 20, color: colors.onSecondaryContainer),
+            Icon(Icons.search, size: 20, color: colors.onSurfaceVariantSummary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -92,7 +82,7 @@ class MiuixSearchButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
-                  color: colors.onSecondaryContainer,
+                  color: colors.onSurfaceVariantSummary,
                 ),
               ),
             ),

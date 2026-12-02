@@ -261,22 +261,60 @@ class _MainAppState extends PopScopeState<MainApp>
     return Obx(() {
       final selectedIndex = _mainController.selectedIndex.value;
       if (glass) {
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        final selectedColor = theme.colorScheme.primary;
+        final unselectedColor = theme.colorScheme.onSurfaceVariant;
         return Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, _padding.bottom + 10),
-          child: MiuixGlassNavigationBar(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, _padding.bottom + 8),
+          child: MiuixGlassPanel(
             backdrop: _navBackdrop,
-            selectedIndex: selectedIndex,
-            onSelect: _mainController.setIndex,
-            items: [
-              for (var i = 0; i < navigationBars.length; i++)
-                MiuixGlassNavigationItem(
-                  icon: _buildIcon(
-                    type: navigationBars[i],
-                    selected: selectedIndex == i,
-                  ),
-                  label: navigationBars[i].label,
-                ),
-            ],
+            material: MiuixGlassMaterials.puredThinGlass(dark),
+            shape: const MiuixGlassShape(cornerRadius: 28),
+            alpha: 0.92,
+            shading: false,
+            child: SizedBox(
+              height: 54,
+              child: Row(
+                children: [
+                  for (var i = 0; i < navigationBars.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _mainController.setIndex(i),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconTheme.merge(
+                              data: IconThemeData(
+                                size: 22,
+                                color: selectedIndex == i
+                                    ? selectedColor
+                                    : unselectedColor,
+                              ),
+                              child: _buildIcon(
+                                type: navigationBars[i],
+                                selected: selectedIndex == i,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            MiuixText(
+                              navigationBars[i].label,
+                              fontSize: 10.5,
+                              maxLines: 1,
+                              softWrap: false,
+                              color: selectedIndex == i
+                                  ? selectedColor
+                                  : unselectedColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         );
       }

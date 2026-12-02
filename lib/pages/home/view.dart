@@ -11,6 +11,7 @@ import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:get/get.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -98,11 +99,40 @@ class _HomePageState extends CommonPageState<HomePage>
           customAppBar(),
         tabBar,
         Expanded(
-          child: onBuild(
-            tabBarView(
-              controller: _homeController.tabController,
-              children: _homeController.tabs.map((e) => e.page).toList(),
-            ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: onBuild(
+                  tabBarView(
+                    controller: _homeController.tabController,
+                    children: _homeController.tabs.map((e) => e.page).toList(),
+                  ),
+                ),
+              ),
+              // Miuix 模式下在内容顶部叠一条渐隐遮罩，
+              // 让信息流与上方搜索/分类区域之间不再是一条生硬的横线。
+              if (Pref.miuixUI)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 22,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            _colorScheme.surface,
+                            _colorScheme.surface.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -235,11 +265,26 @@ Widget userAvatar({
           return Stack(
             clipBehavior: .none,
             children: [
-              NetworkImgLayer(
-                type: .avatar,
-                width: 34,
-                height: 34,
-                src: mainController.accountService.face.value,
+              Container(
+                width: 36,
+                height: 36,
+                padding: const EdgeInsets.all(2),
+                decoration: Pref.miuixUI
+                    ? BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colorScheme.surfaceContainer.withValues(
+                          alpha: 0.6,
+                        ),
+                      )
+                    : null,
+                child: ClipOval(
+                  child: NetworkImgLayer(
+                    type: .avatar,
+                    width: 32,
+                    height: 32,
+                    src: mainController.accountService.face.value,
+                  ),
+                ),
               ),
               Positioned.fill(
                 child: Material(
@@ -306,23 +351,45 @@ Widget msgBadge(MainController mainController) {
       if (mainController.accountService.isLogin.value) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
+        final badge = Badge(
+          isLabelVisible:
+              mainController.msgBadgeMode != .hidden && count != null,
+          alignment: isNumBadge
+              ? const Alignment(0.0, -0.85)
+              : const Alignment(1.0, -0.85),
+          label: isNumBadge && count != null ? Text(count) : null,
+          child: const Icon(Icons.notifications_none),
+        );
+        void open() {
+          mainController
+            ..clearUnreadMsg()
+            ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+          Get.toNamed('/whisper');
+        }
+
+        if (Pref.miuixUI) {
+          return MiuixIconButton(
+            onPressed: open,
+            minWidth: 38,
+            minHeight: 38,
+            child: IconTheme.merge(
+              data: const IconThemeData(size: 22),
+              child: Badge(
+                isLabelVisible:
+                    mainController.msgBadgeMode != .hidden && count != null,
+                alignment: isNumBadge
+                    ? const Alignment(0.0, -0.85)
+                    : const Alignment(1.0, -0.85),
+                label: isNumBadge && count != null ? Text(count) : null,
+                child: const MiuixIcon(icon: Icons.notifications_none),
+              ),
+            ),
+          );
+        }
         return IconButton(
           tooltip: '消息',
-          onPressed: () {
-            mainController
-              ..clearUnreadMsg()
-              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-            Get.toNamed('/whisper');
-          },
-          icon: Badge(
-            isLabelVisible:
-                mainController.msgBadgeMode != .hidden && count != null,
-            alignment: isNumBadge
-                ? const Alignment(0.0, -0.85)
-                : const Alignment(1.0, -0.85),
-            label: isNumBadge && count != null ? Text(count) : null,
-            child: const Icon(Icons.notifications_none),
-          ),
+          onPressed: open,
+          icon: badge,
         );
       }
       return const SizedBox.shrink();

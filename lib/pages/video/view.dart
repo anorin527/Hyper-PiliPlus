@@ -7,6 +7,7 @@ import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/keep_alive_wrapper.dart';
+import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
 import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -73,7 +74,6 @@ import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, clampDouble;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_miuix/miuix.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1346,19 +1346,16 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                     : text,
               )
               .toList();
-          return AnimatedBuilder(
-            animation: videoDetailController.tabCtr,
-            builder: (context, _) => MiuixTabRow(
-              tabs: labels,
-              selectedTabIndex: videoDetailController.tabCtr.index,
-              height: 36,
-              onTabSelected: (value) {
-                if (flag || !videoDetailController.tabCtr.indexIsChanging) {
-                  animToTop(value);
-                }
-                videoDetailController.tabCtr.animateTo(value);
-              },
-            ),
+          return MiuixTabStrip(
+            controller: videoDetailController.tabCtr,
+            tabs: labels,
+            height: 36,
+            padding: EdgeInsets.zero,
+            onTap: (value) {
+              if (flag || !videoDetailController.tabCtr.indexIsChanging) {
+                animToTop(value);
+              }
+            },
           );
         });
       }
