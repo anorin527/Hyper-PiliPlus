@@ -5,7 +5,6 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/miuix/miuix_backdrop_scope.dart';
 import 'package:PiliPlus/common/widgets/player_bar.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
@@ -48,6 +47,9 @@ class _MediaPageState extends CommonPageState<MinePage>
   late final MainController _mainController = Get.find<MainController>();
   late ThemeData theme;
 
+  /// 列表快照：只录内容，不含顶栏本身，避免玻璃采到自己的上一帧。
+  final MiuixLayerBackdrop _headerBackdrop = MiuixLayerBackdrop();
+
   @override
   bool get wantKeepAlive => true;
 
@@ -77,9 +79,14 @@ class _MediaPageState extends CommonPageState<MinePage>
     theme = Theme.of(context);
   }
 
+  @override
+  void dispose() {
+    _headerBackdrop.dispose();
+    super.dispose();
+  }
+
   /// 顶栏玻璃带：库的 OS4 材质采样内容快照，外层 dstIn 渐变让下缘淡出。
   Widget _buildHeaderGlass() {
-    final backdrop = MiuixBackdropScope.maybeOf(context);
     final dark = MiuixTheme.of(context).colors.background.computeLuminance() < .5;
     return IgnorePointer(
       child: ShaderMask(
@@ -91,7 +98,7 @@ class _MediaPageState extends CommonPageState<MinePage>
           stops: [0, 0.62, 1],
         ).createShader(rect),
         child: MiuixGlassPanel(
-          backdrop: backdrop,
+          backdrop: _headerBackdrop,
           material: MiuixGlassMaterials.puredThinGlass(dark),
           shape: const MiuixGlassShape(cornerRadius: 0),
           shading: false,
@@ -152,7 +159,12 @@ class _MediaPageState extends CommonPageState<MinePage>
     // 顶栏玻璃带对内容快照做采样，下缘用渐变淡出实现渐进模糊。
     return Stack(
       children: [
-        Positioned.fill(child: content),
+        Positioned.fill(
+          child: MiuixLayerBackdropCapture(
+            backdrop: _headerBackdrop,
+            child: content,
+          ),
+        ),
         Positioned(
           left: 0,
           right: 0,

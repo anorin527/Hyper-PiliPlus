@@ -1,7 +1,6 @@
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/miuix/miuix_backdrop_scope.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_scroll_inset.dart';
 import 'package:PiliPlus/common/widgets/miuix/miuix_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
@@ -30,6 +29,9 @@ class _HomePageState extends CommonPageState<HomePage>
   final _homeController = Get.putOrFind(HomeController.new);
   final _mainController = Get.find<MainController>();
 
+  /// 信息流快照：只录内容，不含顶栏本身，避免玻璃采到自己的上一帧。
+  final MiuixLayerBackdrop _headerBackdrop = MiuixLayerBackdrop();
+
   @override
   bool get needsCorrection => _homeController.hideTopBar;
 
@@ -40,6 +42,12 @@ class _HomePageState extends CommonPageState<HomePage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _colorScheme = ColorScheme.of(context);
+  }
+
+  @override
+  void dispose() {
+    _headerBackdrop.dispose();
+    super.dispose();
   }
 
   @override
@@ -100,19 +108,23 @@ class _HomePageState extends CommonPageState<HomePage>
         MediaQuery.isPortraitOf(context) &&
         !_homeController.hideTopBar) {
       // 搜索栏 + 分类栏浮在信息流上方：内容从栏下穿过，
-      // 顶栏才能用 BackdropFilter 采到真实画面做渐进模糊。
+      // 顶栏用的玻璃材质再对「信息流快照」取样，实现渐进模糊。
       const headerHeight = 104.0;
       return Stack(
         children: [
           Positioned.fill(
-            child: onBuild(
-              tabBarView(
-                controller: _homeController.tabController,
-                children: _homeController.tabs
-                    .map(
-                      (e) => MiuixScrollInset(top: headerHeight, child: e.page),
-                    )
-                    .toList(),
+            child: MiuixLayerBackdropCapture(
+              backdrop: _headerBackdrop,
+              child: onBuild(
+                tabBarView(
+                  controller: _homeController.tabController,
+                  children: _homeController.tabs
+                      .map(
+                        (e) =>
+                            MiuixScrollInset(top: headerHeight, child: e.page),
+                      )
+                      .toList(),
+                ),
               ),
             ),
           ),
@@ -184,7 +196,6 @@ class _HomePageState extends CommonPageState<HomePage>
   /// 顶栏玻璃带：库的 OS4 材质（快照采样）负责模糊/色调/高光/描边，
   /// 外层再用 dstIn 渐变让下缘平滑淡出，得到「渐进模糊」而不是硬边。
   Widget _buildHeaderGlass() {
-    final backdrop = MiuixBackdropScope.maybeOf(context);
     final dark = MiuixTheme.of(context).colors.background.computeLuminance() < .5;
     return IgnorePointer(
       child: ShaderMask(
@@ -196,7 +207,7 @@ class _HomePageState extends CommonPageState<HomePage>
           stops: [0, 0.62, 1],
         ).createShader(rect),
         child: MiuixGlassPanel(
-          backdrop: backdrop,
+          backdrop: _headerBackdrop,
           material: MiuixGlassMaterials.puredThinGlass(dark),
           shape: const MiuixGlassShape(cornerRadius: 0),
           shading: false,
